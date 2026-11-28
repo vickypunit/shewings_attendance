@@ -1,0 +1,48 @@
+import "server-only";
+import { config } from "./config";
+import { extractMessage } from "./normalize";
+
+export type LaravelResult = {
+  ok: boolean;
+  status: number;
+  body: unknown;
+  message: string | null;
+  networkError?: boolean;
+};
+
+/** Single server-side gateway to the Laravel backend. The token never leaves the server. */
+export async function laravel(
+  path: string,
+  opts: { method?: "GET" | "POST" | "DELETE"; token?: string; json?: unknown; form?: FormData; query?: Record<string, string> } = {}
+): Promise<LaravelResult> {
+  const base = config.apiBase();
+  if (!base) {
+    return { ok: false, status: 500, body: null, message: "Server is not configured (LARAVEL_API_BASE_URL missing).", networkError: true };
+  }
+  const url = new URL(base + path);
+  for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  if (opts.json !== undefined) headers["Content-Type"] = "application/json";
+
+  try {
+    const res = await fetch(url, {
+      method: opts.method ?? "GET",
+      headers,
+      body: opts.form ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await res.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = null;
+    }
+    return { ok: res.ok, status: res.status, body, message: extractMessage(body) };
+  } catch {
+    return { ok: false, status: 502, body: null, message: "Could not reach the attendance server. Please try again.", networkError: true };
+  }
+}
