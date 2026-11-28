@@ -1,7 +1,8 @@
 /**
  * Server-only configuration. Everything that depends on the Laravel API contract lives here.
- * NEXT_PUBLIC_API_BASE_URL accepts either the Laravel host or the full /api/v1 URL.
+ * NEXT_PUBLIC_API_URL is the Laravel API base (for example https://crm.example.com/api).
  */
+import { apiBaseUrl, apiUrl } from "./api";
 
 function env(name: string, fallback = ""): string {
   const v = process.env[name];
@@ -9,7 +10,8 @@ function env(name: string, fallback = ""): string {
 }
 
 export const config = {
-  apiBase: () => env("NEXT_PUBLIC_API_BASE_URL").replace(/\/+$/, "").replace(/\/api\/v1$/, ""),
+  apiBase: apiBaseUrl,
+  apiUrl,
   timezone: () => env("APP_TIMEZONE", "Asia/Kolkata"),
   cookieSecure: () => env("COOKIE_SECURE", "true") !== "false",
   loginDeviceName: () => process.env.LOGIN_DEVICE_NAME ?? "shewings-attendance-portal",

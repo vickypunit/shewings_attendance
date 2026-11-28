@@ -17,9 +17,9 @@ export async function laravel(
 ): Promise<LaravelResult> {
   const base = config.apiBase();
   if (!base) {
-    return { ok: false, status: 500, body: null, message: "Server is not configured (LARAVEL_API_BASE_URL missing).", networkError: true };
+    return { ok: false, status: 500, body: null, message: "Server is not configured (NEXT_PUBLIC_API_URL missing).", networkError: true };
   }
-  const url = new URL(base + path);
+  const url = new URL(config.apiUrl(path));
   for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
 
   const headers: Record<string, string> = { Accept: "application/json" };

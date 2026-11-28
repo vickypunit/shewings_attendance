@@ -5,11 +5,43 @@ The browser only talks to this portal's `/api/*` routes; the Laravel token lives
 and is never exposed to browser JavaScript. Time and all rules (late, duplicate check-in, holidays) come from Laravel.
 
 ## Run locally
-    cp .env.example .env.local     # set NEXT_PUBLIC_API_BASE_URL, SESSION_SECRET, COOKIE_SECURE=false (http only)
-    npm install
-    npm run dev                    # http://localhost:3000
+1. Copy `.env.example` to `.env.local` if you do not already have a local env file.
+2. Set `NEXT_PUBLIC_API_URL` and `BACKEND_API_URL` to
+   `http://localhost:81/WorkTrack-HRMS/public/api`.
+3. Keep `NEXT_PUBLIC_USE_PROXY=false`, set `COOKIE_SECURE=false` for local HTTP, and set
+   `SESSION_SECRET` to a random value of at least 32 characters.
 
-The portal sends Laravel requests from the Next.js server, so Laravel CORS is not needed for this setup. Laravel tokens stay in an encrypted HttpOnly cookie and are never returned to browser JavaScript.
+```powershell
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+The portal sends Laravel requests from the Next.js server, so Laravel CORS is not needed for this setup. The Laravel
+Bearer token is stored inside the portal's encrypted, HttpOnly session cookie; this is not Laravel Sanctum-cookie auth.
+Do not replace the existing `SESSION_SECRET` in `.env.local` when updating the API URL.
+
+## Vercel environment variables
+
+Set these in **Project Settings → Environment Variables** for Production (and Preview if needed):
+
+- `NEXT_PUBLIC_API_URL=http://crm.shewings.com/api`
+- `BACKEND_API_URL=http://crm.shewings.com/api`
+- `NEXT_PUBLIC_USE_PROXY=true` (HTTP backend must be reached through the same-origin `/api-proxy/*` rewrite from browsers)
+- `SESSION_SECRET` — generate a unique random value of at least 32 characters; do not commit it
+- `COOKIE_SECURE=true`
+- `APP_TIMEZONE=Asia/Kolkata`
+
+Redeploy after changing variables. The Vercel portal is HTTPS while Laravel is HTTP, so browser API-helper requests
+must use the rewrite to avoid mixed content; the rewrite target is `BACKEND_API_URL`. Existing login and data routes
+call Laravel server-side and do not make direct browser-to-HTTP requests.
+Keep Laravel bearer-token authentication enabled. No `withCredentials`/Axios setting or Laravel Sanctum cookie is used
+by the current flow.
+
+For a future direct browser-to-Sanctum setup, Laravel must allow the exact portal origin with credentialed CORS
+(`supports_credentials=true`, no wildcard origin), mark the frontend domain as stateful, and configure its session
+cookie domain/HTTPS/SameSite settings. That is not required for this server-side proxy design.
 
 ## Laravel endpoints used
 - POST   /api/v1/auth/token                           login (email, password)

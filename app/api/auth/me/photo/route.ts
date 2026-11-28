@@ -7,7 +7,7 @@ export async function GET() {
   const auth = await requireSession();
   if ("response" in auth) return auth.response;
   try {
-    const response = await fetch(`${config.apiBase()}${ENDPOINTS.me}/photo`, {
+    const response = await fetch(config.apiUrl(`${ENDPOINTS.me}/photo`), {
       headers: { Authorization: `Bearer ${auth.session.token}`, Accept: "image/*" },
       cache: "no-store",
       signal: AbortSignal.timeout(15000),

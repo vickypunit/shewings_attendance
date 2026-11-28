@@ -1,5 +1,3 @@
-"use client";
-
 export type ApiError = {
   code?: string;
   message: string;
@@ -7,6 +5,32 @@ export type ApiError = {
   fields?: Record<string, string[]>;
 };
 export type ApiResult<T> = { ok: true; data: T; message?: string | null } | { ok: false; error: ApiError };
+
+function configuredApiUrl(): string {
+  return process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ?? "";
+}
+
+/** Returns the Laravel installation root, retaining any local /public path prefix. */
+export function apiBaseUrl(): string {
+  return configuredApiUrl().replace(/\/api(?:\/v1)?$/i, "");
+}
+
+/** Builds a Laravel endpoint URL, using the same-origin rewrite when a browser needs it. */
+export function apiUrl(path: string): string {
+  const configuredUrl = configuredApiUrl();
+  if (!configuredUrl) return "";
+
+  const normalizedPath = `/${path.replace(/^\/+/, "")}`;
+  const useProxy = typeof window !== "undefined" && (
+    process.env.NEXT_PUBLIC_USE_PROXY === "true" ||
+    (window.location.protocol === "https:" && new URL(configuredUrl).protocol !== "https:")
+  );
+  if (useProxy) {
+    return `/api-proxy/${normalizedPath.replace(/^\/api\/?/i, "")}`;
+  }
+
+  return `${apiBaseUrl()}${normalizedPath}`;
+}
 
 /** Browser requests go through same-origin Next routes; Laravel tokens remain in the HttpOnly session. */
 export async function api<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
