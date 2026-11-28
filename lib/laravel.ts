@@ -17,16 +17,18 @@ export async function laravel(
 ): Promise<LaravelResult> {
   const base = config.apiBase();
   if (!base) {
-    return { ok: false, status: 500, body: null, message: "Server is not configured (NEXT_PUBLIC_API_URL missing).", networkError: true };
+    console.error("[laravel] backend API configuration missing", { variable: "NEXT_PUBLIC_API_URL" });
+    return { ok: false, status: 500, body: null, message: "Server is not configured (NEXT_PUBLIC_API_URL missing)." };
   }
-  const url = new URL(config.apiUrl(path));
-  for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
-
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
-  if (opts.json !== undefined) headers["Content-Type"] = "application/json";
 
   try {
+    const url = new URL(config.apiUrl(path));
+    for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
+
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+    if (opts.json !== undefined) headers["Content-Type"] = "application/json";
+
     const res = await fetch(url, {
       method: opts.method ?? "GET",
       headers,
@@ -42,7 +44,15 @@ export async function laravel(
       body = null;
     }
     return { ok: res.ok, status: res.status, body, message: extractMessage(body) };
-  } catch {
+  } catch (error) {
+    const errorCode = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+      ? error.code
+      : undefined;
+    console.error("[laravel] upstream request failed", {
+      method: opts.method ?? "GET",
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorCode,
+    });
     return { ok: false, status: 502, body: null, message: "Could not reach the attendance server. Please try again.", networkError: true };
   }
 }

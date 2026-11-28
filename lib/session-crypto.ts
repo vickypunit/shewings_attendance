@@ -9,9 +9,14 @@ export type SessionData = {
   role: "employee" | "admin" | "dual";
 };
 
+export function isSessionSecretConfigured(): boolean {
+  const secret = process.env.SESSION_SECRET;
+  return Boolean(secret && secret.length >= 32);
+}
+
 async function key(): Promise<Uint8Array> {
   const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) {
+  if (!isSessionSecretConfigured() || !secret) {
     throw new Error("SESSION_SECRET must be set and at least 32 characters long.");
   }
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
