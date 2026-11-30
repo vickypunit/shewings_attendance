@@ -122,14 +122,12 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
 
   const timezone = serverClock?.timezone ?? data?.timezone ?? TIMEZONE;
   const today = data?.todayRecord ?? null;
-  const checkinOpensAt = timeOfDaySeconds(policy?.checkinOpensAt ?? null);
   const onTimeUntil = timeOfDaySeconds(policy?.onTimeUntil ?? null);
   const workdayEnd = timeOfDaySeconds(policy?.workdayEnd ?? null);
   const currentTime = serverNow ? secondsInTimezone(serverNow, timezone) : null;
-  const timingReady = checkinOpensAt !== null && onTimeUntil !== null && workdayEnd !== null && currentTime !== null;
-  const beforeCheckinOpens = timingReady && currentTime < checkinOpensAt;
+  const timingReady = onTimeUntil !== null && workdayEnd !== null && currentTime !== null;
   const lateCheckin = timingReady && currentTime > onTimeUntil;
-  const canCheckIn = !!data && timingReady && !beforeCheckinOpens && !today?.checkIn;
+  const canCheckIn = !!data && timingReady && !today?.checkIn;
   const canCheckOut = !!data && timingReady && !!today?.checkIn && !today?.checkOut;
 
   let timeWindowMessage = "Syncing with the server...";
@@ -138,9 +136,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
     timeWindowMessage = timingError;
     timeWindowTone = "border-red-200 bg-red-50 text-red-800";
   } else if (timingReady && policy) {
-    if (beforeCheckinOpens) {
-      timeWindowMessage = `Check-in opens at ${formatTime(policy.checkinOpensAt, timezone)}`;
-    } else if (!lateCheckin) {
+    if (!lateCheckin) {
       timeWindowMessage = `On-time check-in until ${formatTime(policy.onTimeUntil, timezone)}`;
       timeWindowTone = "border-green-200 bg-green-50 text-green-800";
     } else {
@@ -170,11 +166,9 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
       setServerClock({ offsetMs: actionTime.getTime() - Date.now(), timezone: freshTime.data.timezone });
 
       if (kind === "in") {
-        if (actionSeconds < checkinOpensAt) {
-          toast.error("Check-in is not open yet. Please try again when check-in opens.");
-          return;
-        }
-        if (actionSeconds > onTimeUntil && !window.confirm("You will be marked late. Continue?")) return;
+        const shiftStart = timeOfDaySeconds(currentShift?.start ?? null);
+        const earlyArrival = shiftStart !== null && actionSeconds < shiftStart;
+        if (!earlyArrival && actionSeconds > onTimeUntil && !window.confirm("You will be marked late. Continue?")) return;
       } else if (actionSeconds < workdayEnd && !window.confirm("You will be marked as leaving early. Continue?")) {
         return;
       }
@@ -207,7 +201,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
 
       {(currentShift || today?.extraMinutes != null) && <section className="card flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm" aria-label="Shift and extra time">
         {currentShift && <p className="text-gray-700"><span className="font-semibold">Your shift:</span> {currentShift.start} - {currentShift.end} <span className="text-gray-500">({currentShift.name})</span>{currentShift.requiredMinutes !== null && <span className="ml-2 text-gray-500">· {formatMinutes(currentShift.requiredMinutes)} required</span>}</p>}
-        {today?.extraMinutes != null && today.extraMinutes > 0 && <p className="font-semibold text-green-700">Extra: {formatMinutes(today.extraMinutes)}</p>}
+        {today?.extraMinutes != null && today.extraMinutes > 0 && <p className="font-semibold text-amber-800">Overtime · {today.overtimeStatus === "approved" ? "Approved" : today.overtimeStatus === "rejected" ? "Rejected" : "Pending approval"}: {formatMinutes(today.overtimeEligibleMinutes ?? today.extraMinutes)}</p>}
       </section>}
 
       <section className="card p-5" aria-label="Today's attendance window">
@@ -247,7 +241,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
         </div>
       ) : (
         <>
-          <AttendanceCard record={today} timezone={timezone} />
+          <AttendanceCard record={today} timezone={timezone} shiftStart={currentShift?.start ?? today?.shift?.start ?? policy?.workdayStart} />
           <div className="grid grid-cols-2 gap-3">
             <CheckInButton onClick={() => act("in")} disabled={!canCheckIn || pending !== null} loading={pending === "in"} />
             <CheckOutButton onClick={() => act("out")} disabled={!canCheckOut || pending !== null} loading={pending === "out"} />

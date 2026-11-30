@@ -93,6 +93,8 @@ export type AttendanceRecord = {
   shift: { name: string; start: string; end: string; halfSplit: string } | null;
   workedMinutes: number | null;
   extraMinutes: number | null;
+  overtimeStatus: string | null;
+  overtimeEligibleMinutes: number | null;
   shortMinutes: number | null;
   dayPart: string | null;
   isWeeklyOffWork: boolean;
@@ -208,6 +210,8 @@ export function normalizeRecord(raw: unknown): AttendanceRecord {
       : null,
     workedMinutes: toNumber(pick(o, ["worked_minutes"])),
     extraMinutes: toNumber(pick(o, ["extra_minutes"])),
+    overtimeStatus: asText(pick(o, ["overtime_status", "extra_status", "overtime_approval_status"])),
+    overtimeEligibleMinutes: toNumber(pick(o, ["overtime_eligible_minutes", "eligible_overtime_minutes", "pending_overtime_minutes"])),
     shortMinutes: toNumber(pick(o, ["short_minutes"])),
     dayPart: asText(pick(o, ["day_part"])),
     isWeeklyOffWork: o.is_weekly_off_work === true || o.is_weekly_off_work === 1,

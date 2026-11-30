@@ -47,7 +47,7 @@ export function AttendanceHistory({ records, timezone, isIntern = false }: { rec
               <MetricCell label="Early leave" value={r.earlyLeaveMinutes === null ? "—" : `${r.earlyLeaveMinutes} min`} tone="early" active={!!r.earlyLeaveMinutes} />
               <Cell label="Hours" value={r.workingHours ?? "—"} />
               <Cell label="Worked" value={formatMinutes(r.workedMinutes)} />
-              <MetricCell label="Extra" value={formatMinutes(r.extraMinutes)} tone="extra" active={!!r.extraMinutes} />
+              <MetricCell label={`Overtime · ${overtimeLabel(r.overtimeStatus)}`} value={formatMinutes(r.overtimeEligibleMinutes ?? r.extraMinutes)} tone="extra" active={!!(r.overtimeEligibleMinutes ?? r.extraMinutes)} />
               <MetricCell label="Short" value={formatMinutes(r.shortMinutes)} tone="late" active={!!r.shortMinutes} />
             </div>
             {r.isWeeklyOffWork && <p className="mt-3 inline-flex rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800">Weekly off work</p>}
@@ -69,7 +69,7 @@ export function AttendanceHistory({ records, timezone, isIntern = false }: { rec
               <th className="px-5 py-3 font-medium">Early leave</th>
               <th className="px-5 py-3 font-medium">Hours</th>
               <th className="px-5 py-3 font-medium">Worked</th>
-              <th className="px-5 py-3 font-medium">Extra</th>
+              <th className="px-5 py-3 font-medium">Overtime status</th>
               <th className="px-5 py-3 font-medium">Short</th>
               <th className="px-5 py-3 font-medium">Off day</th>
               {!isIntern && <th className="px-5 py-3 font-medium">Extra Day</th>}
@@ -92,7 +92,7 @@ export function AttendanceHistory({ records, timezone, isIntern = false }: { rec
                 </td>
                 <td className="px-5 py-3.5 tabular-nums text-gray-700">{r.workingHours ?? "—"}</td>
                 <td className="px-5 py-3.5 tabular-nums text-gray-700">{formatMinutes(r.workedMinutes)}</td>
-                <td className="px-5 py-3.5"><MetricBadge value={formatMinutes(r.extraMinutes)} tone="extra" active={!!r.extraMinutes} /></td>
+                <td className="px-5 py-3.5"><MetricBadge value={`${formatMinutes(r.overtimeEligibleMinutes ?? r.extraMinutes)} · ${overtimeLabel(r.overtimeStatus)}`} tone="extra" active={!!(r.overtimeEligibleMinutes ?? r.extraMinutes)} /></td>
                 <td className="px-5 py-3.5"><MetricBadge value={formatMinutes(r.shortMinutes)} tone="late" active={!!r.shortMinutes} /></td>
                 <td className="px-5 py-3.5">{r.isWeeklyOffWork ? <span className="rounded-full bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-800">Weekly off work</span> : "—"}</td>
                 {!isIntern && <td className="px-5 py-3.5">{r.extraDayCredit ? <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold capitalize text-blue-800">{r.extraDayCredit.units} ({r.extraDayCredit.status})</span> : "—"}</td>}
@@ -103,6 +103,10 @@ export function AttendanceHistory({ records, timezone, isIntern = false }: { rec
       </div>
     </>
   );
+}
+
+function overtimeLabel(status: string | null) {
+  return status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : "Pending approval";
 }
 
 function MetricCell({ label, value, tone, active }: { label: string; value: string; tone: "late" | "early" | "extra"; active: boolean }) {

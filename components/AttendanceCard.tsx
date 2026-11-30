@@ -1,6 +1,7 @@
 import { Clock, LogIn, LogOut, Timer } from "lucide-react";
 import type { AttendanceRecord } from "@/lib/normalize";
-import { cn, formatTime } from "@/lib/utils";
+import { cn, formatTime, secondsInTimezone, timeOfDaySeconds } from "@/lib/utils";
+import { formatMinutes } from "@/lib/normalize";
 
 export function attendanceState(r: AttendanceRecord | null): { label: string; tone: "idle" | "in" | "out" } {
   if (r?.checkOut) return { label: "Checked out", tone: "out" };
@@ -8,13 +9,19 @@ export function attendanceState(r: AttendanceRecord | null): { label: string; to
   return { label: "Not checked in", tone: "idle" };
 }
 
-export function AttendanceCard({ record, timezone }: { record: AttendanceRecord | null; timezone: string }) {
+export function AttendanceCard({ record, timezone, shiftStart }: { record: AttendanceRecord | null; timezone: string; shiftStart?: string | null }) {
   const state = attendanceState(record);
   const tone = {
     idle: "bg-gray-100 text-gray-700",
     in: "bg-green-50 text-green-700",
     out: "bg-brand-soft text-brand",
   }[state.tone];
+  const shiftStartSeconds = timeOfDaySeconds(shiftStart ?? record?.shift?.start ?? null);
+  const punchSeconds = record?.checkIn ? secondsInTimezone(new Date(record.checkIn), timezone) : null;
+  const displayedCheckIn = shiftStartSeconds !== null && punchSeconds !== null && punchSeconds < shiftStartSeconds
+    ? formatTime(shiftStart ?? record?.shift?.start ?? null, timezone)
+    : formatTime(record?.checkIn ?? null, timezone);
+  const overtimeMinutes = record?.overtimeEligibleMinutes ?? record?.extraMinutes;
 
   return (
     <section className="card p-5" aria-label="Today's attendance">
@@ -24,9 +31,10 @@ export function AttendanceCard({ record, timezone }: { record: AttendanceRecord 
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-3">
-        <Stat icon={<LogIn className="h-4 w-4" />} label="Check-in" value={formatTime(record?.checkIn ?? null, timezone)} />
+        <Stat icon={<LogIn className="h-4 w-4" />} label="Check-in" value={displayedCheckIn} />
         <Stat icon={<LogOut className="h-4 w-4" />} label="Check-out" value={formatTime(record?.checkOut ?? null, timezone)} />
         {record?.workingHours && <Stat icon={<Timer className="h-4 w-4" />} label="Working hours" value={record.workingHours} />}
+        {overtimeMinutes != null && overtimeMinutes > 0 && <Stat icon={<Timer className="h-4 w-4" />} label={`Overtime · ${record?.overtimeStatus === "approved" ? "Approved" : record?.overtimeStatus === "rejected" ? "Rejected" : "Pending approval"}`} value={formatMinutes(overtimeMinutes)} />}
         {record?.status && <Stat icon={<Clock className="h-4 w-4" />} label="Status" value={record.status.replace(/_/g, " ")} />}
         {!!record?.lateMinutes && (
           <Stat icon={<Clock className="h-4 w-4" />} label="Late by" value={`${record.lateMinutes} min`} tone="late" />
