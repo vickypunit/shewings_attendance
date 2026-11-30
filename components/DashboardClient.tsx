@@ -26,7 +26,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
   const [serverClock, setServerClock] = useState<ServerClock | null>(null);
   const [serverNow, setServerNow] = useState<Date | null>(null);
   const [timingError, setTimingError] = useState<string | null>(null);
-  const [currentShift, setCurrentShift] = useState<{ name: string; start: string; end: string } | null>(null);
+  const [currentShift, setCurrentShift] = useState<{ name: string; start: string; end: string; requiredMinutes: number | null } | null>(null);
   const lock = useRef(false); // blocks double taps before state updates
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
       const data = body?.data ?? body;
       const shift = data?.current_shift;
       if (shift && typeof shift.name === "string" && typeof shift.start === "string" && typeof shift.end === "string") {
-        setCurrentShift({ name: shift.name, start: shift.start, end: shift.end });
+        setCurrentShift({ name: shift.name, start: shift.start, end: shift.end, requiredMinutes: typeof shift.required_minutes === "number" ? shift.required_minutes : null });
       }
     }).catch(() => undefined);
     return () => { active = false; };
@@ -206,7 +206,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
       <ClockGreeting name={user.name} timezone={timezone} now={serverNow} />
 
       {(currentShift || today?.extraMinutes != null) && <section className="card flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm" aria-label="Shift and extra time">
-        {currentShift && <p className="text-gray-700"><span className="font-semibold">Your shift:</span> {currentShift.start} - {currentShift.end} <span className="text-gray-500">({currentShift.name})</span></p>}
+        {currentShift && <p className="text-gray-700"><span className="font-semibold">Your shift:</span> {currentShift.start} - {currentShift.end} <span className="text-gray-500">({currentShift.name})</span>{currentShift.requiredMinutes !== null && <span className="ml-2 text-gray-500">· {formatMinutes(currentShift.requiredMinutes)} required</span>}</p>}
         {today?.extraMinutes != null && today.extraMinutes > 0 && <p className="font-semibold text-green-700">Extra: {formatMinutes(today.extraMinutes)}</p>}
       </section>}
 

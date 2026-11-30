@@ -51,6 +51,10 @@ cookie domain/HTTPS/SameSite settings. That is not required for this server-side
 - POST   /api/v1/employee/attendance/check-in|check-out
 - GET    /api/v1/employee/attendance/summary?month=YYYY-MM
 - GET    /api/v1/employee/attendance/policy
+- GET/POST /api/v1/my-overtime-requests
+- GET    /api/v1/overtime (admin dashboard)
+- POST   /api/v1/overtime/credits (manual credit)
+- PATCH  /api/v1/overtime/requests/{id}/approve|reject
 - GET/POST /api/v1/employee/leave and /api/v1/intern/leave (role-specific)
 - GET    /api/v1/time
 

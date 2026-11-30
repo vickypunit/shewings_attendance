@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Home, User, CalendarPlus } from "lucide-react";
+import { CalendarDays, Home, User, CalendarPlus, Timer } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -13,9 +13,10 @@ const items = [
 ];
 
 /** "top": inline links in the header on md+ screens. "bottom": thumb-friendly tab bar on phones. */
-export function Sidebar({ variant, showAdmin = false }: { variant: "top" | "bottom"; showAdmin?: boolean }) {
+export function Sidebar({ variant, showAdmin = false, showOvertime = false }: { variant: "top" | "bottom"; showAdmin?: boolean; showOvertime?: boolean }) {
   const pathname = usePathname();
-  const visibleItems = showAdmin ? [...items, { href: "/admin/attendance", label: "Admin", icon: CalendarDays }] : items;
+  const portalItems = showOvertime ? [...items, { href: "/overtime", label: "Extra hours", icon: Timer }] : items;
+  const visibleItems = showAdmin ? [...portalItems, { href: "/admin/attendance", label: "Admin", icon: CalendarDays }] : portalItems;
 
   if (variant === "top") {
     return (
@@ -39,7 +40,7 @@ export function Sidebar({ variant, showAdmin = false }: { variant: "top" | "bott
 
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white md:hidden" aria-label="Main">
-      <ul className={`mx-auto grid max-w-md ${showAdmin ? "grid-cols-5" : "grid-cols-4"}`}>
+      <ul className={`mx-auto grid max-w-md ${visibleItems.length === 6 ? "grid-cols-6" : visibleItems.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
         {visibleItems.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (

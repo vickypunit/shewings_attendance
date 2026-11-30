@@ -13,7 +13,7 @@ export type LaravelResult = {
 /** Single server-side gateway to the Laravel backend. The token never leaves the server. */
 export async function laravel(
   path: string,
-  opts: { method?: "GET" | "POST" | "DELETE"; token?: string; json?: unknown; form?: FormData; query?: Record<string, string> } = {}
+  opts: { method?: "GET" | "POST" | "PATCH" | "DELETE"; token?: string; json?: unknown; form?: FormData; query?: Record<string, string> } = {}
 ): Promise<LaravelResult> {
   const base = config.apiBase();
   if (!base) {

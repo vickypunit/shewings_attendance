@@ -3,7 +3,7 @@ import { Logo } from "./Logo";
 import { Sidebar } from "./Sidebar";
 import { LogoutButton } from "./LogoutButton";
 
-export function Header({ name, showAdmin = false }: { name: string | null; showAdmin?: boolean }) {
+export function Header({ name, showAdmin = false, showOvertime = false }: { name: string | null; showAdmin?: boolean; showOvertime?: boolean }) {
   const initial = (name ?? "?").trim().charAt(0).toUpperCase() || "?";
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur">
@@ -12,7 +12,7 @@ export function Header({ name, showAdmin = false }: { name: string | null; showA
           <Link href="/dashboard" aria-label="SHEWings home">
             <Logo height={32} priority />
           </Link>
-          <Sidebar variant="top" showAdmin={showAdmin} />
+          <Sidebar variant="top" showAdmin={showAdmin} showOvertime={showOvertime} />
         </div>
         <div className="flex items-center gap-2">
           <Link href="/profile" className="flex items-center gap-2 rounded-full border border-gray-200 py-1 pl-1 pr-3 text-sm hover:bg-gray-50" aria-label="My profile">

@@ -14,9 +14,9 @@ export default async function PortalLayout({ children }: { children: React.React
   if (employeeRedirect) redirect(employeeRedirect);
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header name={session.user.name} showAdmin={canViewAdmin(session.role)} />
+      <Header name={session.user.name} showAdmin={canViewAdmin(session.role)} showOvertime={!/intern/i.test(session.user.employeeType ?? "")} />
       <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:pb-10 md:pt-8">{children}</main>
-      <Sidebar variant="bottom" />
+      <Sidebar variant="bottom" showOvertime={!/intern/i.test(session.user.employeeType ?? "")} />
     </div>
   );
 }
