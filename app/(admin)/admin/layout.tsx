@@ -11,5 +11,29 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getSession();
   if (!session) redirect("/login");
   if (!canViewAdmin(session.role)) redirect("/dashboard");
-  return <div className="min-h-screen bg-gray-50"><header className="sticky top-0 z-40 border-b bg-white"><div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2"><Link className="shrink-0" href="/admin/attendance" aria-label="SHEWings"><Logo height={30} /></Link><nav className="flex flex-wrap items-center gap-2 sm:gap-4" aria-label="Admin"><Link className="rounded-lg px-2 py-2 text-sm font-semibold text-brand" href="/admin/attendance">Attendance</Link><Link className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-700" href="/admin/overtime">Extra hours</Link><Link className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-700" href="/admin/extra-day">Extra Day Approvals</Link>{session.role === "dual" && <Link className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-700" href="/dashboard">My Dashboard</Link>}</nav><div className="ml-auto flex items-center gap-3"><span className="hidden text-sm text-gray-600 sm:inline">{session.user.name}</span><LogoutButton /></div></div></header><main className="mx-auto max-w-6xl space-y-5 px-4 py-6"><p className="text-sm font-medium text-gray-600">Welcome {session.user.name || "Admin"}</p>{children}</main></div>;
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="sticky top-0 z-40 border-b bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <Link className="shrink-0" href="/admin/attendance" aria-label="SHEWings"><Logo height={30} /></Link>
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <span className="max-w-32 truncate text-sm text-gray-600 sm:max-w-none">{session.user.name}</span>
+              <LogoutButton />
+            </div>
+          </div>
+          <nav className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1 sm:gap-2" aria-label="Admin">
+            <Link className="shrink-0 rounded-lg bg-gray-50 px-3 py-2 text-sm font-semibold text-brand" href="/admin/attendance">Attendance</Link>
+            <Link className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" href="/admin/overtime">Extra hours</Link>
+            <Link className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" href="/admin/extra-day">Extra Day Approvals</Link>
+            {session.role === "dual" && <Link className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" href="/dashboard">My Dashboard</Link>}
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-4 sm:py-6">
+        <p className="px-1 text-sm font-medium text-gray-600">Welcome {session.user.name || "Admin"}</p>
+        {children}
+      </main>
+    </div>
+  );
 }
