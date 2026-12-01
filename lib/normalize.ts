@@ -99,7 +99,10 @@ export type AttendanceRecord = {
   dayPart: string | null;
   isWeeklyOffWork: boolean;
   extraDayCredit: { units: number; status: string } | null;
+  evidence: { checkIn: AttendanceEvidence | null; checkOut: AttendanceEvidence | null };
 };
+
+export type AttendanceEvidence = { photoUrl: string | null; latitude: number | null; longitude: number | null; accuracy: number | null; capturedAt: string | null };
 
 function toNumber(v: unknown): number | null {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
@@ -195,6 +198,17 @@ export function extractCode(body: unknown): string | null {
 
 export function normalizeRecord(raw: unknown): AttendanceRecord {
   const o = isObj(raw) ? raw : {};
+  const normalizeEvidence = (value: unknown): AttendanceEvidence | null => {
+    if (!isObj(value)) return null;
+    return {
+      photoUrl: asText(pick(value, ["photo_url", "photoUrl"])),
+      latitude: toNumber(pick(value, ["latitude"])),
+      longitude: toNumber(pick(value, ["longitude"])),
+      accuracy: toNumber(pick(value, ["location_accuracy_m", "accuracy"])),
+      capturedAt: asText(pick(value, ["captured_at", "capturedAt"])),
+    };
+  };
+  const evidence = isObj(o.evidence) ? o.evidence : {};
   const dateRaw = asText(pick(o, ["date", "attendance_date", "work_date", "day"]));
   const hours = pick(o, ["working_hours", "total_hours", "work_hours", "hours_worked", "total_working_hours"]);
   return {
@@ -218,6 +232,10 @@ export function normalizeRecord(raw: unknown): AttendanceRecord {
     extraDayCredit: isObj(o.extra_day_credit) && toNumber(o.extra_day_credit.units) !== null && typeof o.extra_day_credit.status === "string"
       ? { units: toNumber(o.extra_day_credit.units) ?? 0, status: o.extra_day_credit.status }
       : null,
+    evidence: {
+      checkIn: normalizeEvidence(pick(evidence, ["check_in", "checkIn"])),
+      checkOut: normalizeEvidence(pick(evidence, ["check_out", "checkOut"])),
+    },
   };
 }
 

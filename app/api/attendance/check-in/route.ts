@@ -1,5 +1,5 @@
 import { recordAttendance } from "@/lib/attendance-action";
 
-export async function POST() {
-  return recordAttendance("in");
+export async function POST(request: Request) {
+  return recordAttendance("in", request);
 }

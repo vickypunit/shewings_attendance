@@ -27,5 +27,5 @@ export const getMyAttendance = (month?: string) => api<MyAttendance>(`/api/atten
 export const getAttendancePolicy = () => api<AttendancePolicy>("/api/attendance/policy");
 export const getServerTime = () => api<ServerTime>("/api/time");
 export const getSummary = (month: string) => api<AttendanceSummary>(`/api/attendance/summary?month=${encodeURIComponent(month)}`);
-export const checkIn = async () => withAttendanceMessage(await api<{ ok: true; message: string }>("/api/attendance/check-in", { method: "POST" }));
-export const checkOut = async () => withAttendanceMessage(await api<{ ok: true; message: string }>("/api/attendance/check-out", { method: "POST" }));
+export const checkIn = async (form: FormData) => withAttendanceMessage(await api<{ ok: true; message: string }>("/api/attendance/check-in", { method: "POST", body: form }));
+export const checkOut = async (form: FormData) => withAttendanceMessage(await api<{ ok: true; message: string }>("/api/attendance/check-out", { method: "POST", body: form }));

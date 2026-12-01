@@ -53,7 +53,7 @@ export function demoCheckIn(): { ok: true; message: string } | { ok: false; mess
   const today = todayIn(TIMEZONE);
   const all = read();
   if (all.some((r) => r.date === today && r.checkIn)) return { ok: false, message: "You have already checked in today." };
-  all.push({ date: today, checkIn: nowTime(), checkOut: null, status: "present", workingHours: null, lateMinutes: null, earlyLeaveMinutes: null, shift: null, workedMinutes: null, extraMinutes: null, shortMinutes: null, dayPart: null, isWeeklyOffWork: false, extraDayCredit: null });
+  all.push({ date: today, checkIn: nowTime(), checkOut: null, status: "present", workingHours: null, lateMinutes: null, earlyLeaveMinutes: null, shift: null, workedMinutes: null, extraMinutes: null, overtimeStatus: null, overtimeEligibleMinutes: null, shortMinutes: null, dayPart: null, isWeeklyOffWork: false, extraDayCredit: null, evidence: { checkIn: null, checkOut: null } });
   write(all);
   return { ok: true, message: "Checked in successfully." };
 }

@@ -22,6 +22,7 @@ export function timeOfDaySeconds(value: string | null): number | null {
 }
 
 export function secondsInTimezone(date: Date, timezone: string): number {
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return NaN;
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone,
     hour: "2-digit",

@@ -41,9 +41,10 @@ export async function api<T>(url: string, init?: RequestInit): Promise<ApiResult
     if (response.ok) return { ok: true, data: (body?.data ?? body) as T, message: body?.message ?? null };
     if (response.status === 401 && typeof window !== "undefined") window.location.assign("/login?expired=1");
     const fields = body?.errors && typeof body.errors === "object" ? body.errors as Record<string, string[]> : undefined;
+    const firstFieldError = fields ? Object.values(fields).flat().find((value) => typeof value === "string") : undefined;
     const message = response.status >= 500
       ? "The service is temporarily unavailable. Please try again."
-      : body?.message ?? "The request could not be completed.";
+      : firstFieldError ?? body?.message ?? "The request could not be completed.";
     return { ok: false, error: { code: body?.code, message, status: response.status, fields } };
   } catch {
     return { ok: false, error: { message: "Could not reach the service. Check your connection and try again.", status: 0 } };

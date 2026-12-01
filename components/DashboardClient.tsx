@@ -155,6 +155,11 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
     lock.current = true;
     setPending(kind);
     try {
+      const form = await createAttendanceForm();
+      if (!form.ok) {
+        toast.error(form.message);
+        return;
+      }
       const freshTime = await getServerTime();
       if (!freshTime.ok) {
         toast.error(freshTime.error.message);
@@ -173,7 +178,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
         return;
       }
 
-      const res = await (kind === "in" ? checkIn() : checkOut());
+      const res = await (kind === "in" ? checkIn(form.data) : checkOut(form.data));
       if (res.ok) {
         toast.success(res.data.message);
         await reload(true); // success is shown only after the backend confirmed; state comes from the backend
@@ -185,6 +190,54 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
       setPending(null);
       lock.current = false;
     }
+  }
+
+  async function createAttendanceForm(): Promise<{ ok: true; data: FormData } | { ok: false; message: string }> {
+    if (!navigator.mediaDevices?.getUserMedia) return { ok: false, message: "Camera access is unavailable. Please use a device with a camera and allow camera permission." };
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : "";
+      return { ok: false, message: name === "NotAllowedError" || name === "SecurityError" ? "Camera permission is required to mark attendance. Allow camera access and try again." : "Could not access the camera. Check that it is connected and not being used by another app." };
+    }
+    let photo: File;
+    try {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play();
+      await new Promise<void>((resolve, reject) => {
+        if (video.videoWidth > 0) return resolve();
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error("Camera frame unavailable"));
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context || canvas.width === 0 || canvas.height === 0) throw new Error("Camera frame unavailable");
+      context.drawImage(video, 0, 0);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Photo capture failed")), "image/jpeg", 0.85));
+      photo = new File([blob], "attendance.jpg", { type: "image/jpeg" });
+    } catch {
+      return { ok: false, message: "Could not take a photo. Please allow camera access and try again." };
+    } finally {
+      stream.getTracks().forEach((track) => track.stop());
+    }
+
+    const position = await new Promise<GeolocationPosition | null>((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+    if (!position) return { ok: false, message: "Location permission is required to mark attendance. Allow location access and try again." };
+    const form = new FormData();
+    form.append("photo", photo);
+    form.append("latitude", String(position.coords.latitude));
+    form.append("longitude", String(position.coords.longitude));
+    if (Number.isFinite(position.coords.accuracy)) form.append("location_accuracy_m", String(position.coords.accuracy));
+    return { ok: true, data: form };
   }
 
   const info: Array<[string, string | null]> = [
@@ -247,9 +300,9 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
             <CheckOutButton onClick={() => act("out")} disabled={!canCheckOut || pending !== null} loading={pending === "out"} />
           </div>
           <SummaryCards month={(data?.today ?? "").slice(0, 7) || new Date().toISOString().slice(0, 7)} refreshKey={today?.checkOut ?? today?.checkIn} />
-          <section aria-label="Recent attendance">
-            <h2 className="mb-3 mt-6 text-base font-semibold text-gray-900">Recent days</h2>
-            <AttendanceHistory records={(data?.records ?? []).slice(0, 5)} timezone={timezone} />
+          <section className="mt-6" aria-label="Recent attendance">
+            <h2 className="mb-3 text-base font-semibold text-gray-900">Recent days</h2>
+            <AttendanceHistory records={(data?.records ?? []).slice(0, 5)} timezone={timezone} variant="recent" />
           </section>
         </>
       )}
