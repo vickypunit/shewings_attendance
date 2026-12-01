@@ -126,7 +126,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
   const workdayEnd = timeOfDaySeconds(policy?.workdayEnd ?? null);
   const currentTime = serverNow ? secondsInTimezone(serverNow, timezone) : null;
   const timingReady = onTimeUntil !== null && workdayEnd !== null && currentTime !== null;
-  const lateCheckin = timingReady && currentTime > onTimeUntil;
+  const lateCheckin = timingReady && !today?.checkIn && currentTime > onTimeUntil;
   const canCheckIn = !!data && timingReady && !today?.checkIn;
   const canCheckOut = !!data && timingReady && !!today?.checkIn && !today?.checkOut;
 
@@ -136,11 +136,22 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
     timeWindowMessage = timingError;
     timeWindowTone = "border-red-200 bg-red-50 text-red-800";
   } else if (timingReady && policy) {
-    if (!lateCheckin) {
+    if (today?.checkOut) {
+      timeWindowMessage = "Attendance is complete for today.";
+      timeWindowTone = "border-green-200 bg-green-50 text-green-800";
+    } else if (today?.checkIn) {
+      if ((today.lateMinutes ?? 0) > 0 || /late/i.test(today.status ?? "")) {
+        timeWindowMessage = today.lateMinutes ? `Check-in recorded ${today.lateMinutes} min late.` : "Check-in was recorded as late.";
+        timeWindowTone = "border-amber-200 bg-amber-50 text-amber-900";
+      } else {
+        timeWindowMessage = `Check-in recorded at ${formatTime(today.checkIn, timezone)}.`;
+        timeWindowTone = "border-green-200 bg-green-50 text-green-800";
+      }
+    } else if (!lateCheckin) {
       timeWindowMessage = `On-time check-in until ${formatTime(policy.onTimeUntil, timezone)}`;
       timeWindowTone = "border-green-200 bg-green-50 text-green-800";
     } else {
-      timeWindowMessage = "You will be marked late";
+      timeWindowMessage = "If you check in now, you’ll be marked late.";
       timeWindowTone = "border-amber-200 bg-amber-50 text-amber-900";
     }
   }
@@ -173,7 +184,7 @@ export function DashboardClient({ user }: { user: EmployeeUser }) {
       if (kind === "in") {
         const shiftStart = timeOfDaySeconds(currentShift?.start ?? null);
         const earlyArrival = shiftStart !== null && actionSeconds < shiftStart;
-        if (!earlyArrival && actionSeconds > onTimeUntil && !window.confirm("You will be marked late. Continue?")) return;
+        if (!earlyArrival && actionSeconds > onTimeUntil && !window.confirm("If you check in now, you’ll be marked late. Continue?")) return;
       } else if (actionSeconds < workdayEnd && !window.confirm("You will be marked as leaving early. Continue?")) {
         return;
       }
