@@ -37,6 +37,12 @@ export async function GET(request: Request) {
   try {
     const response = await fetch(target, { headers: { Authorization: `Bearer ${auth.session.token}`, Accept: "image/*" }, cache: "no-store", signal: AbortSignal.timeout(15000) });
     if (response.status === 401) {
+      // The admin attendance permission check above already validated the
+      // session. A media URL can reject access independently; don't log the
+      // user out because one photo URL is unavailable.
+      if (params.get("scope") === "admin") {
+        return NextResponse.json({ code: "photo_forbidden", message: "Attendance photo is unavailable." }, { status: 403 });
+      }
       await clearSession();
       return NextResponse.json({ code: "session_expired", message: "Your session has expired. Please log in again." }, { status: 401 });
     }

@@ -9,6 +9,7 @@ export function LoginForm({ sessionExpired }: { sessionExpired?: boolean }) {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({});
@@ -25,7 +26,7 @@ export function LoginForm({ sessionExpired }: { sessionExpired?: boolean }) {
     if (Object.keys(next).length) return;
 
     setLoading(true);
-    const res = await login(identifier.trim(), password);
+    const res = await login(identifier.trim(), password, rememberMe);
     if (res.ok) {
       router.replace(res.destination);
       router.refresh();
@@ -36,7 +37,7 @@ export function LoginForm({ sessionExpired }: { sessionExpired?: boolean }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
+    <form onSubmit={onSubmit} noValidate autoComplete="on" className="mt-6 space-y-4">
       {sessionExpired && !apiError && (
         <Banner tone="info">Your session has expired. Please sign in again.</Banner>
       )}
@@ -48,8 +49,8 @@ export function LoginForm({ sessionExpired }: { sessionExpired?: boolean }) {
         </label>
         <input
           id="identifier"
-          name="identifier"
-          type="text"
+          name="username"
+          type="email"
           inputMode="email"
           autoComplete="username"
           autoCapitalize="none"
@@ -91,6 +92,11 @@ export function LoginForm({ sessionExpired }: { sessionExpired?: boolean }) {
         {errors.password && <p className="mt-1 text-xs text-brand">{errors.password}</p>}
       </div>
 
+      <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" name="rememberMe" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} disabled={loading} className="h-4 w-4 rounded border-gray-300 accent-brand" />
+        Remember me on this device
+      </label>
+
       <button type="submit" className="btn-primary w-full py-3.5 text-base" disabled={loading}>
         {loading ? (
           <>
@@ -100,6 +106,7 @@ export function LoginForm({ sessionExpired }: { sessionExpired?: boolean }) {
           "Sign in"
         )}
       </button>
+      <p className="text-center text-xs text-gray-500">Your browser can offer to save your email and password.</p>
     </form>
   );
 }

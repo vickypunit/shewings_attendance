@@ -9,7 +9,7 @@ async function readJson(res: Response) {
   }
 }
 
-export async function login(identifier: string, password: string): Promise<{ ok: true; destination: string } | { ok: false; error: ApiError }> {
+export async function login(identifier: string, password: string, rememberMe = true): Promise<{ ok: true; destination: string } | { ok: false; error: ApiError }> {
   const controller = new AbortController();
   let timedOut = false;
   const timeoutId = window.setTimeout(() => {
@@ -21,7 +21,7 @@ export async function login(identifier: string, password: string): Promise<{ ok:
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier, password, rememberMe }),
       signal: controller.signal,
     });
     const body = await readJson(res);

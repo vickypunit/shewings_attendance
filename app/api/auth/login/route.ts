@@ -9,7 +9,7 @@ import { resolvePortalRole } from "@/lib/admin-access";
 export async function POST(req: Request) {
   let phase = "parse_request";
   try {
-    let input: { identifier?: unknown; password?: unknown } = {};
+    let input: { identifier?: unknown; password?: unknown; rememberMe?: unknown } = {};
     try {
       input = await req.json();
     } catch {
@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     }
     const identifier = typeof input.identifier === "string" ? input.identifier.trim() : "";
     const password = typeof input.password === "string" ? input.password : "";
+    const rememberMe = input.rememberMe !== false;
     if (!identifier || !password) {
       return NextResponse.json({ message: "Please enter your login ID and password." }, { status: 422 });
     }
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
     }
 
     phase = "write_session";
-    await setSession({ token, user, role }, maxAge);
+    await setSession({ token, user, role }, maxAge, rememberMe);
     return NextResponse.json({ ok: true, role, destination: role === "admin" ? "/admin/attendance" : "/dashboard" });
   } catch (error) {
     console.error("[auth/login] unexpected failure", {
